@@ -1,0 +1,27 @@
+/* Visuals come entirely from Obsidian's own .file-embed/.mod-generic rules —
+   the chip reuses the native classes so it matches the original button in
+   every theme. Only behavior styling lives here. */
+.attachment-chip {
+  user-select: none;
+}
+.attachment-chip-unresolved {
+  opacity: 0.5;
+}
+.attachment-chip-drag-source {
+  opacity: 0.4;
+}
+.attachment-chip-ghost {
+  position: fixed;
+  z-index: 9999;
+  width: auto;
+  max-width: 300px;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.attachment-drop-caret {
+  position: fixed;
+  z-index: 9999;
+  width: 2px;
+  background-color: var(--interactive-accent);
+  pointer-events: none;
+}

@@ -1,0 +1,14 @@
+# Claude files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Build output
+node_modules/
+main.js
+*.js.map
+attachment-buttons/
+
+# Not part of the repo
+docs/
+test-vault/

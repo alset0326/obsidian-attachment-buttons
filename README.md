@@ -80,13 +80,25 @@ note in one undo step:
 1. Different field types — headings, content, attachment lines, code fences,
    frontmatter — are separated by exactly one blank line: added when missing,
    collapsed when there are several.
-2. Several attachments on one line are split so each starts its own line,
-   with no blank line inside the group. Paragraph lines and list items are
-   never pulled apart, and code fence / frontmatter contents are untouched.
+2. A line mixing attachments with anything else is fully separated: every
+   attachment (of an enabled type) moves to its own line, separated from
+   every neighbor — text or another attachment — by one blank line.
 
-Attachment detection follows the settings below. The command can be toggled
-off in settings, and you can assign it a shortcut under **Settings →
-Hotkeys** (search for "Format note").
+What never triggers a split: links of non-enabled types (images, notes,
+unlisted extensions), tokens inside inline code or `%% comments %%`, and
+escaped links (`\[[...]]`). What is never split apart: headings, list items,
+quotes, table rows, and indented code blocks. Code fence, frontmatter, and
+multi-line `%% comment %%` contents are untouched, and a trailing block ID
+(`[[a.pdf]] ^ref`) stays with its attachment so references don't break.
+Formatting never changes the note's non-whitespace content — a
+property-tested guarantee.
+
+Your view stays put: if the cursor is in the visible area, its line keeps
+its exact screen position (and the cursor stays on the same character);
+otherwise the first visible line is anchored. Attachment detection follows
+the settings below. The command can be toggled off in settings, and you can
+assign it a shortcut under **Settings → Hotkeys** (search for "Format
+note").
 
 ## Settings
 
@@ -95,6 +107,9 @@ Hotkeys** (search for "Format note").
 - **PDF buttons** (toggle, on by default) — PDF gets its own switch because it
   needs special handling: enabling it swaps out Obsidian's inline PDF preview
   renderer; disabling restores stock previews.
+- **Open PDF with** (dropdown: Obsidian / System default app) — what clicking
+  a PDF button opens: Obsidian's PDF viewer tab, or your OS's default PDF
+  reader. Unresolved links always fall back to Obsidian's handling.
 - **File types** — the list of other extensions that render as buttons
   (comma- or space-separated), prefilled with defaults: documents
   (`doc docx ppt pptx xls xlsx csv`), archives (`zip 7z rar tar gz`), audio

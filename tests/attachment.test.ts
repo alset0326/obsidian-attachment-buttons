@@ -69,6 +69,16 @@ describe("isAttachment", () => {
     "a.bmp",
   ])("false for %s", (t) => expect(isAttachment(t, EXTS)).toBe(false));
 
+  it("handles non-ASCII filenames", () => {
+    expect(isAttachment("文档/简历.pdf", EXTS)).toBe(true);
+    expect(isAttachment("файл.zip|псевдоним", EXTS)).toBe(true);
+    expect(parseLinkTarget("文档/简历.pdf|我的简历")).toEqual({
+      linkpath: "文档/简历.pdf",
+      ext: "pdf",
+      name: "简历.pdf",
+    });
+  });
+
   it("uses the real target when an alias is present", () => {
     expect(isAttachment("a.pdf|nice name", EXTS)).toBe(true);
     expect(isAttachment("Some Note|alias.pdf", EXTS)).toBe(false);

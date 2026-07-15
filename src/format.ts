@@ -4,10 +4,15 @@ import { isAttachment } from "./attachment";
 // 1. Different field types (headings, content, attachment lines, opaque
 //    blocks like code fences / frontmatter) are separated by exactly one
 //    blank line — added when missing, collapsed when multiple.
-// 2. A line holding several attachments is split so each starts its own
-//    line, with no blank line inside the group. Attachments already
-//    separated by blank lines keep a single blank line.
-// Lines inside code fences and frontmatter are never touched.
+// 2. A line mixing enabled attachments with anything else is fully
+//    separated: every attachment moves to its own line, and attachments
+//    separate from every neighbor — text or another attachment — by one
+//    blank line. Links whose type is not enabled in settings (images,
+//    notes, unlisted extensions) never trigger splitting, and tokens
+//    inside inline code spans are ignored.
+// Lines inside code fences and frontmatter are never touched, and heading,
+// list, block-quote, and table lines are never split (pulling a link out
+// would corrupt their structure).
 
 type UnitType = "heading" | "attachment" | "content" | "opaque";
 
@@ -15,51 +20,91 @@ interface Unit {
   type: UnitType;
   lines: string[];
   blanksBefore: number;
-  // Split off from the same original line — never separated by a blank.
-  tight: boolean;
 }
 
 const ATTACH_TOKEN_RE = /!?\[\[([^\[\]\n]+)\]\]/g;
 const FENCE_OPEN_RE = /^\s*(`{3,}|~{3,})/;
 const FENCE_CLOSE_RE = /^\s*(`{3,}|~{3,})\s*$/;
 const HEADING_RE = /^#{1,6}\s/;
+// Structures a split would corrupt: list items, block quotes, table rows,
+// and indented code blocks (tab or 4-space).
+const NO_SPLIT_RE = /^(\s*([-*+]\s|\d+[.)]\s|>|\|)|\t| {4})/;
 
-function startsWithAttachment(line: string, enabled: ReadonlySet<string>): boolean {
-  const m = /^!?\[\[([^\[\]\n]+)\]\]/.exec(line.trim());
+// Inline code spans (`...`, ``...``) — attachment tokens inside them are
+// plain text, not links. A span opens with a backtick run and closes at the
+// next run of the same length.
+function codeSpanRanges(line: string): [number, number][] {
+  const runs: { start: number; len: number }[] = [];
+  const re = /`+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line))) runs.push({ start: m.index, len: m[0].length });
+  const ranges: [number, number][] = [];
+  let i = 0;
+  while (i < runs.length) {
+    let j = i + 1;
+    while (j < runs.length && runs[j].len !== runs[i].len) j++;
+    if (j < runs.length) {
+      ranges.push([runs[i].start, runs[j].start + runs[j].len]);
+      i = j + 1;
+    } else {
+      i++;
+    }
+  }
+  return ranges;
+}
+
+// Inline %%...%% comment spans on a single line (pairs of %% markers).
+function commentSpanRanges(line: string): [number, number][] {
+  const marks: number[] = [];
+  const re = /%%/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line))) marks.push(m.index);
+  const ranges: [number, number][] = [];
+  for (let i = 0; i + 1 < marks.length; i += 2) ranges.push([marks[i], marks[i + 1] + 2]);
+  return ranges;
+}
+
+// A piece that is exactly one attachment token, optionally carrying its
+// trailing block ID (kept attached by splitLine).
+function isAttachmentToken(piece: string, enabled: ReadonlySet<string>): boolean {
+  const m = /^!?\[\[([^\[\]\n]+)\]\](\s+\^[A-Za-z0-9-]+)?$/.exec(piece.trim());
   return !!m && isAttachment(m[1], enabled);
 }
 
-function hasAttachmentToken(line: string, enabled: ReadonlySet<string>): boolean {
+// "x [[a.pdf]] [[b.pdf]] y" -> ["x", "[[a.pdf]]", "[[b.pdf]]", "y"]:
+// every enabled attachment becomes its own piece, surrounding text pieces
+// are kept (trimmed). A line with no enabled attachments is not touched.
+function splitLine(line: string, enabled: ReadonlySet<string>): string[] {
   ATTACH_TOKEN_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = ATTACH_TOKEN_RE.exec(line))) {
-    if (isAttachment(m[1], enabled)) return true;
-  }
-  return false;
-}
-
-// "x [[a.pdf]] [[b.pdf]] y" -> ["x [[a.pdf]]", "[[b.pdf]] y"]: split before
-// every attachment token after the first. Non-attachment [[links]] are not
-// split points.
-function splitAttachments(line: string, enabled: ReadonlySet<string>): string[] {
-  ATTACH_TOKEN_RE.lastIndex = 0;
-  const cuts: number[] = [];
-  let count = 0;
+  const skipRanges = [...codeSpanRanges(line), ...commentSpanRanges(line)];
+  const pieces: string[] = [];
+  let prev = 0;
+  let matched = false;
   let m: RegExpExecArray | null;
   while ((m = ATTACH_TOKEN_RE.exec(line))) {
     if (!isAttachment(m[1], enabled)) continue;
-    count++;
-    if (count >= 2) cuts.push(m.index);
+    const at = m.index;
+    if (skipRanges.some(([s, e]) => at >= s && at < e)) continue;
+    // Escaped links (\[[...]] or \![[...]]) are literal text, not links.
+    if (at > 0 && line[at - 1] === "\\") continue;
+    matched = true;
+    const before = line.slice(prev, m.index).trim();
+    if (before) pieces.push(before);
+    pieces.push(m[0]);
+    prev = m.index + m[0].length;
   }
-  if (cuts.length === 0) return [line];
-  const pieces: string[] = [];
-  let prev = 0;
-  for (const cut of cuts) {
-    pieces.push(line.slice(prev, cut));
-    prev = cut;
+  if (!matched) return [line];
+  const tail = line.slice(prev).trim();
+  if (tail) {
+    // A trailing block ID targets this block — keep it with the attachment
+    // so references to it don't silently break.
+    if (/^\^[A-Za-z0-9-]+$/.test(tail) && pieces.length > 0) {
+      pieces[pieces.length - 1] += " " + tail;
+    } else {
+      pieces.push(tail);
+    }
   }
-  pieces.push(line.slice(prev));
-  return pieces.map((p) => p.trim()).filter((p) => p !== "");
+  return pieces;
 }
 
 export function formatNote(text: string, enabled: ReadonlySet<string>): string {
@@ -70,14 +115,14 @@ export function formatNote(text: string, enabled: ReadonlySet<string>): string {
   const units: Unit[] = [];
   let blanks = 0;
 
-  const push = (type: UnitType, unitLines: string[], tight = false) => {
+  const push = (type: UnitType, unitLines: string[]) => {
     const last = units[units.length - 1];
     // Adjacent plain lines form one content unit (a paragraph, a list…)
     // and are never pulled apart.
-    if (type === "content" && last?.type === "content" && blanks === 0 && !tight) {
+    if (type === "content" && last?.type === "content" && blanks === 0) {
       last.lines.push(...unitLines);
     } else {
-      units.push({ type, lines: unitLines, blanksBefore: blanks, tight });
+      units.push({ type, lines: unitLines, blanksBefore: blanks });
     }
     blanks = 0;
   };
@@ -118,15 +163,32 @@ export function formatNote(text: string, enabled: ReadonlySet<string>): string {
       continue;
     }
 
+    // A line with an unpaired %% opens a multi-line comment: opaque until
+    // the line that closes it.
+    if (((line.match(/%%/g) ?? []).length) % 2 === 1) {
+      let j = i + 1;
+      while (j < lines.length && ((lines[j].match(/%%/g) ?? []).length) % 2 === 0) j++;
+      const end = Math.min(j, lines.length - 1);
+      push("opaque", lines.slice(i, end + 1));
+      i = end + 1;
+      continue;
+    }
+
     if (HEADING_RE.test(line)) {
       push("heading", [line]);
       i++;
       continue;
     }
 
-    splitAttachments(line, enabled).forEach((piece, idx) => {
-      push(startsWithAttachment(piece, enabled) ? "attachment" : "content", [piece], idx > 0);
-    });
+    if (NO_SPLIT_RE.test(line)) {
+      push("content", [line]);
+      i++;
+      continue;
+    }
+
+    for (const piece of splitLine(line, enabled)) {
+      push(isAttachmentToken(piece, enabled) ? "attachment" : "content", [piece]);
+    }
     i++;
   }
 
@@ -134,24 +196,78 @@ export function formatNote(text: string, enabled: ReadonlySet<string>): string {
   units.forEach((unit, idx) => {
     if (idx > 0) {
       const prev = units[idx - 1];
-      const sameType = unit.type === prev.type;
-      const keepTight =
-        sameType && (unit.type === "attachment" || unit.type === "content");
-      // An attachment line directly under a line that itself carries an
-      // attachment continues that group — the shape splitting produces.
-      const groupTight =
-        unit.type === "attachment" &&
-        unit.blanksBefore === 0 &&
-        hasAttachmentToken(prev.lines[prev.lines.length - 1], enabled);
-      // Same-type attachment/content units keep their original grouping
-      // (collapsed to at most one blank); every other boundary is exactly
-      // one blank line.
-      const sep =
-        unit.tight || groupTight ? 0 : keepTight ? Math.min(unit.blanksBefore, 1) : 1;
+      const keepTight = unit.type === "content" && prev.type === "content";
+      // Adjacent content units keep their original grouping (collapsed to
+      // at most one blank); every other boundary — including between two
+      // attachments — is exactly one blank line.
+      const sep = keepTight ? Math.min(unit.blanksBefore, 1) : 1;
       for (let k = 0; k < sep; k++) out.push("");
     }
     out.push(...unit.lines);
   });
 
   return out.join("\n") + (hadTrailingNewline ? "\n" : "");
+}
+
+export interface Replacement {
+  from: number;
+  to: number;
+  insert: string;
+}
+
+// The smallest single replacement that turns `before` into `after`: common
+// prefix and suffix are trimmed off (never splitting a surrogate pair).
+// Applying only the changed region keeps the editor's cursor and scroll
+// position stable. Returns null when the texts are equal.
+export function minimalReplacement(before: string, after: string): Replacement | null {
+  if (before === after) return null;
+
+  let start = 0;
+  const max = Math.min(before.length, after.length);
+  while (start < max && before[start] === after[start]) start++;
+  // If the prefix ends between a surrogate pair, back off to keep it whole.
+  const preceding = before.charCodeAt(start - 1);
+  if (start > 0 && preceding >= 0xd800 && preceding <= 0xdbff) start--;
+
+  let endBefore = before.length;
+  let endAfter = after.length;
+  while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) {
+    endBefore--;
+    endAfter--;
+  }
+  // If the suffix starts on a low surrogate, pull it into the change.
+  const following = before.charCodeAt(endBefore);
+  if (endBefore < before.length && following >= 0xdc00 && following <= 0xdfff) {
+    endBefore++;
+    endAfter++;
+  }
+
+  return { from: start, to: endBefore, insert: after.slice(start, endAfter) };
+}
+
+// Maps an offset in `before` to the corresponding offset in `after` by
+// counting non-whitespace characters. The formatter only rearranges
+// whitespace, so the non-whitespace sequence is identical on both sides —
+// this mapping is exact for any position, including inside the changed
+// region (where CodeMirror's positional mapping would collapse to the
+// region start).
+export function mapOffsetByContent(before: string, after: string, offset: number): number {
+  const ws = (c: string) => /\s/.test(c);
+  let count = 0;
+  const limit = Math.min(offset, before.length);
+  for (let i = 0; i < limit; i++) {
+    if (!ws(before[i])) count++;
+  }
+  let j = 0;
+  let seen = 0;
+  while (j < after.length && seen < count) {
+    if (!ws(after[j])) seen++;
+    j++;
+  }
+  // If the original position sat ON content (not in whitespace), land on
+  // that content: skip the whitespace the formatter may have inserted.
+  if (offset < before.length && !ws(before[offset])) {
+    while (j < after.length && ws(after[j])) j++;
+  }
+  return j;
 }

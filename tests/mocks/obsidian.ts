@@ -33,6 +33,9 @@ export class Setting {
   addToggle(_cb: (t: unknown) => unknown): this {
     return this;
   }
+  addDropdown(_cb: (d: unknown) => unknown): this {
+    return this;
+  }
   addExtraButton(_cb: (b: unknown) => unknown): this {
     return this;
   }

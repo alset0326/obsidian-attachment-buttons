@@ -26,15 +26,19 @@ export const DEFAULT_EXTENSIONS = [
   "mp4", "webm", "mov", "mkv",
 ];
 
+export type PdfOpenWith = "obsidian" | "system";
+
 export interface AttachmentButtonsSettings {
   extensions: string[];
   pdfButtons: boolean;
+  pdfOpenWith: PdfOpenWith;
   formatCommand: boolean;
 }
 
 export const DEFAULT_SETTINGS: AttachmentButtonsSettings = {
   extensions: [...DEFAULT_EXTENSIONS],
   pdfButtons: true,
+  pdfOpenWith: "obsidian",
   formatCommand: true,
 };
 
@@ -76,6 +80,23 @@ export class AttachmentButtonsSettingTab extends PluginSettingTab {
           this.plugin.settings.pdfButtons = value;
           await this.plugin.saveSettings();
         }),
+      );
+
+    new Setting(containerEl)
+      .setName("Open PDF with")
+      .setDesc(
+        "What clicking a PDF button opens: Obsidian's PDF viewer, or your " +
+          "system's default PDF reader.",
+      )
+      .addDropdown((drop) =>
+        drop
+          .addOption("obsidian", "Obsidian")
+          .addOption("system", "System default app")
+          .setValue(this.plugin.settings.pdfOpenWith)
+          .onChange(async (value) => {
+            this.plugin.settings.pdfOpenWith = value === "system" ? "system" : "obsidian";
+            await this.plugin.saveSettings();
+          }),
       );
 
     new Setting(containerEl)

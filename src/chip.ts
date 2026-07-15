@@ -1,5 +1,14 @@
 import { Keymap, Menu, setIcon } from "obsidian";
 import type { App } from "obsidian";
+import { parseLinkTarget } from "./attachment";
+
+// Where clicking a PDF button opens it. Set from settings by main.ts;
+// module-level so every click path (links, embeds, both modes) shares it.
+let pdfOpensExternally = false;
+
+export function setPdfOpensExternally(value: boolean): void {
+  pdfOpensExternally = value;
+}
 
 // Mirrors Obsidian's native generic file embed (div.file-embed.mod-generic >
 // .file-embed-title > .file-embed-icon + " name") so chips are styled by
@@ -25,6 +34,16 @@ export function createChip(label: string, resolved: boolean): HTMLElement {
 }
 
 export function openTarget(app: App, target: string, sourcePath: string, evt: MouseEvent): void {
+  const { linkpath, ext } = parseLinkTarget(target);
+  if (pdfOpensExternally && ext === "pdf") {
+    const file = app.metadataCache.getFirstLinkpathDest(linkpath, sourcePath);
+    if (file) {
+      // Same internal call Obsidian's "Open in default app" menu item uses.
+      (app as unknown as { openWithDefaultApp(path: string): void }).openWithDefaultApp(file.path);
+      return;
+    }
+    // Unresolved: fall through to Obsidian's default link handling.
+  }
   void app.workspace.openLinkText(target, sourcePath, Keymap.isModEvent(evt));
 }
 

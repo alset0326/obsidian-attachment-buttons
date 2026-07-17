@@ -35,9 +35,9 @@ class ChipWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const { linkpath, name } = parseLinkTarget(this.target);
+    const { linkpath, name, ext } = parseLinkTarget(this.target);
     const resolved = !!this.app.metadataCache.getFirstLinkpathDest(linkpath, this.sourcePath);
-    const chip = createChip(name, resolved);
+    const chip = createChip(name, resolved, ext);
     wireContextMenu(chip, this.app, this.target, this.sourcePath);
     if (this.draggable) {
       makeDraggable(chip, view, this.app, this.raw, this.target, this.sourcePath);

@@ -1,7 +1,7 @@
 {
 	"id": "attachment-buttons",
 	"name": "Attachment Buttons",
-	"version": "1.3.0",
+	"version": "1.4.0",
 	"minAppVersion": "1.4.0",
 	"description": "Render links and embeds to non-markdown attachments as uniform buttons: click to open, drag to move, right-click for the link menu.",
 	"author": "",

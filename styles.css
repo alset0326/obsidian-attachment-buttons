@@ -1,9 +1,85 @@
-/* Visuals come entirely from Obsidian's own .file-embed/.mod-generic rules —
+/* The base look comes from Obsidian's own .file-embed/.mod-generic rules —
    the chip reuses the native classes so it matches the original button in
-   every theme. Only behavior styling lives here. */
+   every theme. Everything below is layered on top of that base and built
+   only from theme variables, so every theme keeps its own palette. */
+
 .attachment-chip {
   user-select: none;
 }
+
+/* Styled look (the "Styled buttons" setting; createChip adds the class):
+   icon at the left edge, file name centered, extension pill at the right
+   edge. Icon and pill take the category accent color (stamped by
+   createChip, mapped below); without a category they stay muted/mono. */
+.attachment-chip-styled {
+  --chip-accent: var(--text-muted);
+  --chip-accent-rgb: var(--mono-rgb-100);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.attachment-chip-styled:hover {
+  background-color: var(--background-modifier-hover);
+  /* Inset so the ring is inside the button — Obsidian's embed-block wrapper
+     turns on overflow:hidden while hovered, which clips outward shadows
+     (leaving only the corners visible). */
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+/* The native title is a flex row; widen it to the full button and let the
+   name's auto margins absorb the free space, centering it. */
+.attachment-chip-styled .file-embed-title {
+  width: 100%;
+}
+.attachment-chip-name {
+  margin-inline: auto;
+}
+
+.attachment-chip-styled .file-embed-icon {
+  color: var(--chip-accent);
+}
+.attachment-chip-ext {
+  font-size: var(--font-smallest);
+  font-weight: var(--font-semibold);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: var(--size-2-1) var(--size-2-2);
+  border-radius: var(--radius-s);
+  color: var(--chip-accent);
+  background-color: rgba(var(--chip-accent-rgb), 0.12);
+}
+
+/* Category accents. */
+.attachment-chip-styled[data-attachment-category="pdf"] {
+  --chip-accent: var(--color-red);
+  --chip-accent-rgb: var(--color-red-rgb);
+}
+.attachment-chip-styled[data-attachment-category="document"] {
+  --chip-accent: var(--color-blue);
+  --chip-accent-rgb: var(--color-blue-rgb);
+}
+.attachment-chip-styled[data-attachment-category="presentation"] {
+  --chip-accent: var(--color-orange);
+  --chip-accent-rgb: var(--color-orange-rgb);
+}
+.attachment-chip-styled[data-attachment-category="spreadsheet"] {
+  --chip-accent: var(--color-green);
+  --chip-accent-rgb: var(--color-green-rgb);
+}
+.attachment-chip-styled[data-attachment-category="archive"] {
+  --chip-accent: var(--color-yellow);
+  --chip-accent-rgb: var(--color-yellow-rgb);
+}
+.attachment-chip-styled[data-attachment-category="audio"] {
+  --chip-accent: var(--color-purple);
+  --chip-accent-rgb: var(--color-purple-rgb);
+}
+.attachment-chip-styled[data-attachment-category="video"] {
+  --chip-accent: var(--color-cyan);
+  --chip-accent-rgb: var(--color-cyan-rgb);
+}
+
+/* Behavior styles. */
 .attachment-chip-unresolved {
   opacity: 0.5;
 }

@@ -1,6 +1,6 @@
 import { EditorView } from "@codemirror/view";
 import { Plugin } from "obsidian";
-import { setPdfOpensExternally } from "./chip";
+import { setPdfOpensExternally, setStyledButtons } from "./chip";
 import { formatNote, mapOffsetByContent, minimalReplacement } from "./format";
 import type { Replacement } from "./format";
 import { livePreviewExtension } from "./livePreview";
@@ -74,12 +74,14 @@ export default class AttachmentButtonsPlugin extends Plugin {
     this.settings.extensions = sanitizeExtensions(this.settings.extensions);
     this.extSet = this.computeExtSet();
     setPdfOpensExternally(this.settings.pdfOpenWith === "system");
+    setStyledButtons(this.settings.styledButtons);
   }
 
   async saveSettings() {
     await this.saveData(this.settings);
     this.extSet = this.computeExtSet();
     setPdfOpensExternally(this.settings.pdfOpenWith === "system");
+    setStyledButtons(this.settings.styledButtons);
     this.takeover?.apply(this.extSet);
     // Already-open notes hold embed widgets built with the previous
     // renderers; rebuild every markdown view so the change applies now.

@@ -33,6 +33,7 @@ export interface AttachmentButtonsSettings {
   pdfButtons: boolean;
   pdfOpenWith: PdfOpenWith;
   formatCommand: boolean;
+  styledButtons: boolean;
 }
 
 export const DEFAULT_SETTINGS: AttachmentButtonsSettings = {
@@ -40,6 +41,7 @@ export const DEFAULT_SETTINGS: AttachmentButtonsSettings = {
   pdfButtons: true,
   pdfOpenWith: "obsidian",
   formatCommand: true,
+  styledButtons: true,
 };
 
 // ".DocX zip, pdf" -> ["docx", "zip"] (lowercased, deduped, dots and junk
@@ -57,11 +59,28 @@ export function parseExtensions(input: string): string[] {
 }
 
 export class AttachmentButtonsSettingTab extends PluginSettingTab {
+  // Unsaved File types text, or null when the field matches the settings.
+  // Saving applies the embed takeover and rebuilds open views — far too
+  // heavy per keystroke, so edits are held here and committed once, when
+  // the field loses focus or the tab is closed.
+  private pendingExtensions: string | null = null;
+
   constructor(
     app: App,
     readonly plugin: AttachmentButtonsPlugin,
   ) {
     super(app, plugin);
+  }
+
+  private async commitExtensions(): Promise<void> {
+    if (this.pendingExtensions === null) return;
+    this.plugin.settings.extensions = parseExtensions(this.pendingExtensions);
+    this.pendingExtensions = null;
+    await this.plugin.saveSettings();
+  }
+
+  hide(): void {
+    void this.commitExtensions();
   }
 
   display(): void {
@@ -110,11 +129,12 @@ export class AttachmentButtonsSettingTab extends PluginSettingTab {
       .addTextArea((text) => {
         text.inputEl.rows = 6;
         text.inputEl.cols = 40;
+        // Blur fires when focus moves to any other option in the tab.
+        text.inputEl.addEventListener("blur", () => void this.commitExtensions());
         return text
           .setValue(this.plugin.settings.extensions.join(", "))
-          .onChange(async (value) => {
-            this.plugin.settings.extensions = parseExtensions(value);
-            await this.plugin.saveSettings();
+          .onChange((value) => {
+            this.pendingExtensions = value;
           });
       })
       .addExtraButton((btn) =>
@@ -122,10 +142,25 @@ export class AttachmentButtonsSettingTab extends PluginSettingTab {
           .setIcon("rotate-ccw")
           .setTooltip("Restore defaults")
           .onClick(async () => {
+            this.pendingExtensions = null;
             this.plugin.settings.extensions = [...DEFAULT_EXTENSIONS];
             await this.plugin.saveSettings();
             this.display();
           }),
+      );
+
+    new Setting(containerEl)
+      .setName("Styled buttons")
+      .setDesc(
+        "Colored per-type icon on the left, centered file name, and an " +
+          "uppercase extension tag at the right edge of every button. Turn " +
+          "off for the plain native button look.",
+      )
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.styledButtons).onChange(async (value) => {
+          this.plugin.settings.styledButtons = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)

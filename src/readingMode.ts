@@ -20,9 +20,9 @@ export function buildPostProcessor(
     });
 
     for (const { old, target } of found) {
-      const { linkpath, name } = parseLinkTarget(target);
+      const { linkpath, name, ext } = parseLinkTarget(target);
       const resolved = !!app.metadataCache.getFirstLinkpathDest(linkpath, ctx.sourcePath);
-      const chip = createChip(name, resolved);
+      const chip = createChip(name, resolved, ext);
       chip.addEventListener("click", (evt) => openTarget(app, target, ctx.sourcePath, evt));
       wireContextMenu(chip, app, target, ctx.sourcePath);
       old.replaceWith(chip);

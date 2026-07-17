@@ -57,8 +57,14 @@ same: one button, one set of interactions, and drag means *move*, not *open*.
   button as the embed content. This is also what prevents the PDF viewer and
   audio/video players from being created — while the plugin is enabled, those
   renderers are swapped out, and they are restored the moment it unloads.
-- **Looks**: the button reuses Obsidian's own `.file-embed` classes, so it is
-  pixel-identical to the native docx-style button and follows any theme.
+- **Looks**: the button reuses Obsidian's own `.file-embed` classes as its
+  base, so it matches the native docx-style button and follows any theme. On
+  top of that base, an optional styled look (the **Styled buttons** setting,
+  on by default): the per-type icon sits at the left edge, the file name is
+  centered, and an uppercase extension pill sits at the right edge — icon
+  and pill tinted with the same category color (PDF, document, presentation,
+  spreadsheet, archive, audio, video) — plus a hover highlight. All colors
+  come from theme variables.
 - **Drag**: pointer-based with a 5 px threshold — a ghost button follows the
   cursor, an insertion caret marks the drop point, and the move is one editor
   transaction (one undo step). Dropping onto itself or outside the editor is
@@ -102,7 +108,7 @@ note").
 
 ## Settings
 
-**Settings → Attachment Buttons** has three options:
+**Settings → Attachment Buttons** has five options:
 
 - **PDF buttons** (toggle, on by default) — PDF gets its own switch because it
   needs special handling: enabling it swaps out Obsidian's inline PDF preview
@@ -116,6 +122,9 @@ note").
   (`mp3 wav m4a flac ogg`), and video (`mp4 webm mov mkv`). A reset button
   restores the defaults. Extensions not listed keep stock Obsidian behavior.
   Markdown, canvas, and image files are always excluded, even if listed.
+- **Styled buttons** (toggle, on by default) — the styled look described
+  above: colored per-type icon on the left, centered file name, extension
+  tag at the right edge. Turn off for the plain native button look.
 - **Format note command** (toggle, on by default) — enables the format
   command; off hides it from the palette and disables its hotkey.
 

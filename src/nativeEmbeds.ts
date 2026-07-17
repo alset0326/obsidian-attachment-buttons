@@ -38,7 +38,7 @@ class ChipEmbed extends Component {
     // components also build their DOM in the constructor.
     const target = ctx.linktext ?? file.path;
     const sourcePath = ctx.sourcePath ?? "";
-    const chip = createChip(file.name, true);
+    const chip = createChip(file.name, true, file.extension.toLowerCase());
     wireContextMenu(chip, app, target, sourcePath);
     // Click-to-open (Reading mode) and drag (Live Preview) are both handled
     // inside the drag controller, which suppresses the browser's trailing

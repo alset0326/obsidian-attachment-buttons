@@ -27,7 +27,8 @@ describe("buildPostProcessor", () => {
     expect(el.querySelector("a.internal-link")).toBeNull();
     const chip = el.querySelector(".attachment-chip");
     expect(chip).not.toBeNull();
-    expect(chip?.querySelector(".file-embed-title")?.textContent).toBe(" sample.pdf");
+    expect(chip?.querySelector(".file-embed-title")?.textContent).toBe(" sample.pdfPDF");
+    expect(chip?.querySelector(".attachment-chip-ext")?.textContent).toBe("PDF");
     expect(chip?.classList.contains("attachment-chip-unresolved")).toBe(false);
   });
 
@@ -41,7 +42,8 @@ describe("buildPostProcessor", () => {
     expect(el.querySelector("span.internal-embed")).toBeNull();
     const chip = el.querySelector(".attachment-chip");
     expect(chip).not.toBeNull();
-    expect(chip?.querySelector(".file-embed-title")?.textContent).toBe(" sample.docx");
+    expect(chip?.querySelector(".file-embed-title")?.textContent).toBe(" sample.docxDOCX");
+    expect(chip?.querySelector(".attachment-chip-ext")?.textContent).toBe("DOCX");
   });
 
   it("leaves non-attachment links and embeds untouched", () => {

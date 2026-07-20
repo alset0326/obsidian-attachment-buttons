@@ -1,6 +1,6 @@
 {
   "name": "attachment-buttons",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Render attachment links as uniform draggable buttons",
   "main": "main.js",
   "scripts": {

@@ -27,18 +27,27 @@
 }
 
 /* The native title is a flex row; widen it to the full button and let the
-   name's auto margins absorb the free space, centering it. */
+   name's auto margins absorb the free space, centering it. The full name is
+   always shown: when it is too long it wraps inside its own span
+   (overflow-wrap so even dot-less names break; min-width lets the flex item
+   shrink), while the icon and pill never shrink or come apart — they stay
+   pinned at the edges, vertically centered. */
 .attachment-chip-styled .file-embed-title {
   width: 100%;
 }
 .attachment-chip-name {
   margin-inline: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .attachment-chip-styled .file-embed-icon {
   color: var(--chip-accent);
+  flex-shrink: 0;
 }
 .attachment-chip-ext {
+  flex-shrink: 0;
   font-size: var(--font-smallest);
   font-weight: var(--font-semibold);
   line-height: 1;
